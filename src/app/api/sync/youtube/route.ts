@@ -141,8 +141,9 @@ export async function GET(request: NextRequest) {
     const result = await syncYoutube()
     return NextResponse.json(result)
   } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error)
     console.error("YouTube cron sync error:", error)
-    return NextResponse.json({ error: "Sync failed" }, { status: 500 })
+    return NextResponse.json({ error: "Sync failed", detail: msg }, { status: 500 })
   }
 }
 
