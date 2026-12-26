@@ -157,9 +157,10 @@ export async function POST() {
     const result = await syncYoutube()
     return NextResponse.json(result)
   } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error)
     console.error("YouTube sync error:", error)
     return NextResponse.json(
-      { error: "동기화 중 오류가 발생했습니다." },
+      { error: "동기화 중 오류가 발생했습니다.", detail: msg },
       { status: 500 }
     )
   }
