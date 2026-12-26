@@ -32,17 +32,28 @@ function parseXML(xml: string): VideoEntry[] {
   return entries
 }
 
-async function syncYoutube() {
-  const res = await fetch(RSS_URL, {
-    next: { revalidate: 0 },
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    },
-  })
-  if (!res.ok) throw new Error(`YouTube RSS fetch failed: ${res.status}`)
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-  const xml = await res.text()
+// YouTube RSS는 Vercel IP에 간헐적으로 503을 반환 — 짧은 지연 후 재시도
+async function fetchRssWithRetry(attempts = 4): Promise<string> {
+  let lastStatus = 0
+  for (let i = 0; i < attempts; i++) {
+    const res = await fetch(RSS_URL, {
+      next: { revalidate: 0 },
+      headers: { "User-Agent": BROWSER_UA, "Accept-Language": "ko-KR,ko;q=0.9" },
+    })
+    if (res.ok) return res.text()
+    lastStatus = res.status
+    // 503 등 일시적 오류만 재시도, 그 외는 즉시 실패
+    if (res.status !== 503 && res.status !== 429) break
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, 1500 * (i + 1)))
+  }
+  throw new Error(`YouTube RSS fetch failed: ${lastStatus}`)
+}
+
+async function syncYoutube() {
+  const xml = await fetchRssWithRetry()
   const videos = parseXML(xml)
 
   let synced = 0
