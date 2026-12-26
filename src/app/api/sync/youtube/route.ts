@@ -55,10 +55,12 @@ async function syncYoutube() {
       continue
     }
 
-    // 라이브 예배만: 제목이 반드시 "N월"로 시작해야 함
-    // "주님 날 위해 / 오후 찬양 예배" 같은 찬양 모음은 제외
-    // 편집본·클립(" | " 포함)도 제외
-    const startsWithDate = /^\d+월/.test(title)
+    // 라이브 예배만 허용. 두 가지 패턴:
+    //   1) "N월"로 시작 — 일반 주일 예배
+    //   2) 절기 키워드로 시작 — 성탄, 크리스마스, 부활절, 추수감사 등
+    // 찬양 모음("주님 날 위해 / 오후 찬양 예배")이나 편집본(" | " 포함)은 제외
+    const SEASON_PREFIXES = /^(성탄|크리스마스|부활|추수감사|사순|대림|종려|송구영신|맥추|성령강림)/
+    const startsWithDate = /^\d+월/.test(title) || SEASON_PREFIXES.test(title)
     const isEditedRepost = title.includes(" | ")
 
     if (!startsWithDate || isEditedRepost) {
@@ -88,23 +90,35 @@ async function syncYoutube() {
     synced++
   }
 
-  // 삭제된 영상 정리: DB의 모든 youtubeId를 oEmbed로 확인
+  // 삭제된 영상 정리: oEmbed를 병렬로 확인 (직렬 루프는 Vercel 타임아웃 위험)
   const allSermons = await prisma.sermon.findMany({
     select: { id: true, youtubeId: true },
     where: { youtubeId: { not: null } },
   })
 
   let deleted = 0
-  for (const sermon of allSermons) {
-    if (!sermon.youtubeId) continue
-    const check = await fetch(
-      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${sermon.youtubeId}&format=json`,
-      { cache: "no-store" }
+  const checkResults = await Promise.allSettled(
+    allSermons
+      .filter((s) => s.youtubeId)
+      .map(async (sermon) => {
+        const check = await fetch(
+          `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${sermon.youtubeId}&format=json`,
+          { cache: "no-store", signal: AbortSignal.timeout(3000) }
+        )
+        return { id: sermon.id, missing: check.status === 404 }
+      })
+  )
+
+  const toDelete = checkResults
+    .filter(
+      (r): r is PromiseFulfilledResult<{ id: number; missing: boolean }> =>
+        r.status === "fulfilled" && r.value.missing
     )
-    if (check.status === 404) {
-      await prisma.sermon.delete({ where: { id: sermon.id } })
-      deleted++
-    }
+    .map((r) => r.value.id)
+
+  if (toDelete.length > 0) {
+    await prisma.sermon.deleteMany({ where: { id: { in: toDelete } } })
+    deleted = toDelete.length
   }
 
   if (newPaths.length > 0 || deleted > 0) {
