@@ -33,7 +33,13 @@ function parseXML(xml: string): VideoEntry[] {
 }
 
 async function syncYoutube() {
-  const res = await fetch(RSS_URL, { next: { revalidate: 0 } })
+  const res = await fetch(RSS_URL, {
+    next: { revalidate: 0 },
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    },
+  })
   if (!res.ok) throw new Error(`YouTube RSS fetch failed: ${res.status}`)
 
   const xml = await res.text()
