@@ -33,7 +33,7 @@ jobs:
 
   e2e:
     name: Playwright E2E
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Only run E2E after Vercel deploys (on push to main)
     # For PRs, run typecheck and unit tests only
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
