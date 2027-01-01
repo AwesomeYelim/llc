@@ -9,11 +9,21 @@ async function main() {
   // ──────────────────────────────────────────────
   // 1. Admin user
   // ──────────────────────────────────────────────
-  const hashedPassword = await bcrypt.hash("Hyl0115!", 12);
+  // 비밀번호는 코드에 두지 않는다. 이미 있는 관리자 비밀번호는 덮어쓰지 않는다.
+  const existingAdmin = await prisma.admin.findUnique({
+    where: { email: "admin@dongnam.church" },
+  });
+  const initialPassword = process.env.ADMIN_INITIAL_PASSWORD;
+  if (!existingAdmin && (!initialPassword || initialPassword.length < 12)) {
+    throw new Error("ADMIN_INITIAL_PASSWORD(12자 이상)를 설정한 뒤 다시 실행하세요.");
+  }
+  const hashedPassword = existingAdmin
+    ? existingAdmin.hashedPassword
+    : await bcrypt.hash(initialPassword as string, 12);
 
   const admin = await prisma.admin.upsert({
     where: { email: "admin@dongnam.church" },
-    update: { hashedPassword },
+    update: {},
     create: {
       email: "admin@dongnam.church",
       hashedPassword,
