@@ -95,7 +95,7 @@ npx prisma db push
 기본 관리자 계정, 사이트 설정, 샘플 설교 데이터를 생성합니다.
 
 ```bash
-npm run db:seed
+ADMIN_INITIAL_PASSWORD="12자 이상" npm run db:seed   # 관리자가 없을 때만 필요
 ```
 
 ### 6. 개발 서버 실행
@@ -261,7 +261,7 @@ llc/
 3. 배포 후 Vercel 콘솔이나 로컬에서 시드 데이터를 실행합니다:
    ```bash
    npx prisma db push
-   npm run db:seed
+   ADMIN_INITIAL_PASSWORD="12자 이상" npm run db:seed
    ```
 
 ### 파일 서버 설정 (138.2.119.220)
