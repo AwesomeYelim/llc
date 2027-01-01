@@ -85,6 +85,7 @@ export function PrayerForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="성함을 입력하세요"
+            maxLength={50}
             className="w-full px-4 py-3 bg-white border border-[#e4e2df] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#022448]/20 focus:border-[#022448]"
           />
         </div>
@@ -99,6 +100,7 @@ export function PrayerForm() {
           onChange={(e) => setContent(e.target.value)}
           placeholder="기도 제목을 나눠주세요. 함께 기도하겠습니다."
           required
+          maxLength={2000}
           rows={6}
           className="w-full px-4 py-3 bg-white border border-[#e4e2df] rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#022448]/20 focus:border-[#022448]"
         />

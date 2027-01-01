@@ -9,6 +9,7 @@ export async function POST(
   const file = await prisma.bulletinFile.update({
     where: { id: parseInt(id) },
     data: { downloadCount: { increment: 1 } },
+    omit: { sourceSize: true },
   })
   return NextResponse.json(file)
 }
@@ -24,8 +25,9 @@ export async function GET(
     ? await prisma.bulletinFile.update({
         where: { id: parseInt(id) },
         data: { downloadCount: { increment: 1 } },
+    omit: { sourceSize: true },
       })
-    : await prisma.bulletinFile.findUniqueOrThrow({ where: { id: parseInt(id) } })
+    : await prisma.bulletinFile.findUniqueOrThrow({ where: { id: parseInt(id) }, omit: { sourceSize: true } })
 
   if (isDownload) {
     const fileRes = await fetch(file.fileUrl)

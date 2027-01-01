@@ -23,7 +23,7 @@ export async function GET(
   const { id } = await params
   const bulletin = await prisma.bulletin.findUnique({
     where: { id: parseInt(id) },
-    include: { files: true },
+    include: { files: { omit: { sourceSize: true } } },
   })
 
   if (!bulletin) return NextResponse.json({ error: "Not found" }, { status: 404 })

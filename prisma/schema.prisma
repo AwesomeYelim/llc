@@ -184,3 +184,13 @@ model PrayerRequest {
   @@index([createdAt])
   @@map("prayer_requests")
 }
+
+// 로그인 시도, 기도 제목 등록 등의 횟수 제한 (src/lib/rate-limit.ts)
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
