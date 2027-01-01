@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const [data, total] = await Promise.all([
     prisma.bulletin.findMany({
       where,
-      include: { files: true },
+      include: { files: { omit: { sourceSize: true } } },
       orderBy: { serviceDate: "desc" },
       skip: (page - 1) * limit,
       take: limit,
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         })),
       },
     },
-    include: { files: true },
+    include: { files: { omit: { sourceSize: true } } },
   })
 
   revalidatePath("/bulletin")
